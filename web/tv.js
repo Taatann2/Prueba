@@ -689,6 +689,9 @@ var TV = (function () {
     'OGLLvqej7u.CrunchyrollWebApp': '3202302030097', '5b8c3eb16b.BeamCTVDev': '3202301029760',
     'DqEoaplKlw.bbchybrid': '3201601007670', 'OEvCiupaFR.ITVHub': '121299000089', 'OCaxbgg9v6.chfourctv': '111299002148'
   };
+  // Este fork: el número de Smart Hub de live_tv_app (Zapping) para que watchBack la siga como a las conocidas; sin él,
+  // el servidor no la reconoce por su id Tizen y el botón Home no trae Free My TV de vuelta (y puede sacarte de la app).
+  (function () { var c = window.CONFIG || {}; if (c.liveApp && c.liveAppHub) HUB_IDS[c.liveApp] = c.liveAppHub; })();
 
   function stopWatch() {
     if (back.timer) clearInterval(back.timer);

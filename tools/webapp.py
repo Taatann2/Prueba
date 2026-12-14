@@ -16,7 +16,7 @@ import translate  # noqa: E402  (the catalogues and the keys the web app uses)
 GENERIC = {'tmdbKey': '', 'tmdbRegion': '', 'latitude': '', 'longitude': '', 'city': '', 'language': 'auto',
            'currency': '', 'temperature': 'auto', 'theme': 'auto', 'showCrypto': True, 'hideAnimation': False, 'kidsPicks': False, 'hideApps': [],
            'shelfApps': [], 'drawerFirst': False, 'smartHub': False, 'openPicksIn': 'apps', 'clockFormat': 'auto',
-           'stocks': [], 'liveApp': '', 'liveAppLabel': ''}
+           'stocks': [], 'liveApp': '', 'liveAppLabel': '', 'liveAppHub': ''}
 
 
 def config_from_args(args):
@@ -92,6 +92,8 @@ def read_config(path):
         # Este fork (Samsung): el botón de arriba (y su opción por defecto) abre esta app, en vez de la TV en vivo.
         'liveApp': values.get('live_tv_app', '').strip(),
         'liveAppLabel': values.get('live_tv_app_label', '').strip(),
+        # Número de Smart Hub de live_tv_app (su app_id en "0 vd_applist" por SDB), para que el botón Home la siga.
+        'liveAppHub': values.get('live_tv_app_hub', '').strip(),
     }
 
 

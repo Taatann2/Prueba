@@ -754,7 +754,13 @@
     var shown = orderedInputs();
     for (var i = 0; i < shown.length; i++) {
       var x = shown[i];
-      drawerItems.push({label: x.label || tr('Live TV'), symbol: x.symbol, off: !x.connected, run: launcher(x.id, x.label)});
+      // Este fork: si hay app de TV en vivo (live_tv_app, p.ej. Zapping), el tile "TV en vivo" del cajón la abre a
+      // ella, no la antena del televisor (que sin señal muestra una pantalla en blanco).
+      if (x.key === 'live' && LIVE_APP) {
+        drawerItems.push({label: LIVE_APP_LABEL, symbol: x.symbol, run: launcher(LIVE_APP, LIVE_APP_LABEL)});
+      } else {
+        drawerItems.push({label: x.label || tr('Live TV'), symbol: x.symbol, off: !x.connected, run: launcher(x.id, x.label)});
+      }
     }
     drawerInputs = drawerItems.length;
     drawerItems.push({label: tr('All Apps'), symbol: 'apps', run: openApps});
