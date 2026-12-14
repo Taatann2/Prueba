@@ -81,7 +81,11 @@ var Prefs = (function () {
     /** The time at the end of the top buttons' row while the picks show (Home Settings > Small clock, off by default). */
     cornerClock: function () { return pick('cornerClock', false) === true; },
     /** What the screensaver shows: 'photos' (the picks' photos, as it always has) or 'clock' (a clock and the weather). */
-    saver: function () { return pick('saver', 'photos') === 'clock' ? 'clock' : 'photos'; },
+    saver: function () {
+      // Este fork: 'mine' (Mis fotos, tizen/misfotos.js), lo primero donde el paquete lo trae.
+      var s = pick('saver', window.MisFotos ? 'mine' : 'photos');
+      return s === 'clock' ? 'clock' : s === 'mine' && window.MisFotos ? 'mine' : 'photos';
+    },
     /** Dimming over the picture, for a dark room: 'off', 'low', 'medium', 'high' or 'auto' (medium at night). */
     dim: function () { return pick('dim', 'off'); },
     /** The weather card's forecast: 'hours' (the next 6 hours) or 'days' (the next 5 days). */

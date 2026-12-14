@@ -23,6 +23,8 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import webapp  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import misfotos  # noqa: E402  (este fork)
 
 OUT = os.path.join(ROOT, 'out', 'tizen')
 WGT = os.path.join(ROOT, 'FreeMyTV-tizen.wgt')
@@ -95,6 +97,7 @@ def build(preview, config, profile):
     app['config.xml'] = manifest.encode('utf-8')
     with open(os.path.join(ROOT, 'tizen', 'icon.png'), 'rb') as f:
         app['icon.png'] = f.read()
+    misfotos.add(app)   # este fork: Mis fotos en el salvapantallas (tizen/misfotos.py)
 
     with zipfile.ZipFile(WGT, 'w', zipfile.ZIP_DEFLATED) as z:
         for path in sorted(app):

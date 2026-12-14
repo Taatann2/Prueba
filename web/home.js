@@ -972,8 +972,8 @@
         step: function () { Prefs.set('cornerClock', !Prefs.cornerClock()); placeButtons(); }},
       {label: tr('Dim'), value: dimName(),
         step: function (d) { cycle('dim', ['off', 'low', 'medium', 'high', 'auto'], Prefs.dim(), d); applyDim(); }},
-      {label: tr('Screensaver'), value: saverMode() === 'clock' ? tr('Clock') : tr('Photos'),
-        step: function (d) { cycle('saver', ['photos', 'clock'], saverMode(), d); }},
+      {label: tr('Screensaver'), value: saverMode() === 'clock' ? tr('Clock') : saverMode() === 'mine' ? tr('My Photos') : tr('Photos'),
+        step: function (d) { cycle('saver', window.MisFotos ? ['mine', 'photos', 'clock'] : ['photos', 'clock'], saverMode(), d); }},
       {label: tr('Picks per tab'), value: String(I18N.digits(Prefs.cards())),
         step: function (d) { Prefs.set('cards', 3 + (Prefs.cards() - 3 + (d || 1) + 4) % 4); renderCards(); }},
       {label: tr('Cartoons and anime'), toggle: !Prefs.hideAnimation(),
@@ -1971,8 +1971,12 @@
     return Data.showcase().filter(function (p) { return p.backdrop && Data.usable(p.app); });
   }
 
+  /** Este fork: Mis fotos (tizen/misfotos.js) en vez de los picks, con el mismo reloj encima. */
+  function mine() { return saverMode() === 'mine' && window.MisFotos && MisFotos.available(); }
+
   function showSaver() {
-    var photos = saverPhotos();
+    var photos = mine() ? [] : saverPhotos(), own = mine();
+    if (own) MisFotos.refresh();
     saverOn = true;
     saverPick = null;
     var s = $('saver');
@@ -1985,8 +1989,27 @@
     el('div', 'title', clock);
     var hint = el('div', 'hint', clock);
     var front = a;
+    function showOwn(url) {
+      if (!saverOn || !url) return;
+      var back = front === a ? b : a;
+      back.style.backgroundImage = 'url("' + url + '")';
+      back.style.webkitTransform = back.style.transform = 'scale(1.0)';
+      setTimeout(function () {
+        setClass(back, 'on', true);
+        setClass(front, 'on', false);
+        back.style.webkitTransform = back.style.transform = 'scale(1.08) translateX(-1.5%)';
+        front = back;
+      }, 60);
+    }
     function next() {
       if (!saverOn) return;
+      if (own) {
+        // Sin título ni "OK para ver": son fotos, no picks. La foto entra cuando ya está descargada.
+        MisFotos.photo(saverIndex++, showOwn);
+        tickSaverClock(clock);
+        saverTimer = setTimeout(next, 12000);
+        return;
+      }
       var p = photos.length ? photos[saverIndex++ % photos.length] : null;
       var back = front === a ? b : a;
       if (p) {
