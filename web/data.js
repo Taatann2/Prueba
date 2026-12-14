@@ -143,8 +143,9 @@ var Prefs = (function () {
     /** The input the first top button opens, picked on the TV (Home Settings > Live TV button): 'live' (Live TV),
      * 'hdmi1'..'hdmi4' or, on Samsung, 'tvplus' (Samsung TV Plus). */
     boxInput: function () {
-      var k = String(pick('boxInput', 'live')).toLowerCase();
-      return /^(hdmi[1-4]|tvplus)$/.test(k) ? k : 'live';
+      // Este fork: 'app' abre la app de live_tv_app (Zapping); es el valor por defecto cuando esa app está configurada.
+      var k = String(pick('boxInput', CONFIG.liveApp ? 'app' : 'live')).toLowerCase();
+      return /^(hdmi[1-4]|tvplus|app)$/.test(k) ? k : 'live';
     },
     /** The Live TV tile in the drawer's inputs, on until turned off on a TV with no antenna; the first top button
      * still opens it. Home Settings > Inputs carries the choice over: this says it only until that's used. */
@@ -365,6 +366,10 @@ var Data = (function () {
   // MARK: - Prices
 
   var COINS = ['BTC', 'ETH', 'SOL', 'USDT'];
+  // Este fork: con stocks= en config.properties, el widget muestra acciones (Yahoo Finance) en vez de cripto. Los
+  // tickers ocupan el lugar de las monedas, así el mismo widget, los interruptores y el formato sirven igual.
+  var STOCKS = (CONFIG.stocks && CONFIG.stocks.length) ? CONFIG.stocks.slice(0, 4) : null;
+  if (STOCKS) COINS = STOCKS.slice();
   var CURRENCY = Place.currency;
   /** A currency Binance lists no pairs in (COP, MXN...): the coins come in USDT and convert with USDT<currency>. */
   var FX = 'USDT' + CURRENCY, inFx = false;
@@ -403,7 +408,7 @@ var Data = (function () {
   function activeCoins() {
     var out = [];
     if (!Prefs.quotes()) return out;
-    for (var i = 0; i < COINS.length; i++) if (Prefs.coin(i) && (i < 3 || dollarRow())) out.push(i);
+    for (var i = 0; i < COINS.length; i++) if (Prefs.coin(i) && (STOCKS ? true : (i < 3 || dollarRow()))) out.push(i);
     return out;
   }
 
@@ -439,7 +444,46 @@ var Data = (function () {
     if (p && p.quote === (inFx ? FX : QUOTE) && parsePrices(p.body)) pricesAt = p.at;
   })();
 
+  // Este fork: acciones desde Yahoo Finance. Una petición por ticker (cada una da precio y cierre anterior); la
+  // variación es la del día. Mismo límite de 5 minutos y mismo almacén que las monedas. Yahoo manda Access-Control
+  // solo en algunas rutas; la app Tizen lo lee igual por su privilegio de red (en el navegador del PC se bloquea).
+  var fetchingStocks = false;
+  function refreshStocks() {
+    var on = activeCoins(), now = Date.now();
+    if (!on.length || fetchingStocks || (now - pricesAt < 5 * 60000 && now >= pricesAt)) return;
+    fetchingStocks = true;
+    var left = on.length, host = 'https://query1.finance.yahoo.com';
+    for (var j = 0; j < on.length; j++) {
+      (function (i) {
+        get(host + '/v8/finance/chart/' + encodeURIComponent(COINS[i]) + '?range=1d&interval=1d', {}, function (err, body) {
+          if (!err) {
+            try {
+              var m = body.chart.result[0].meta, last = m.regularMarketPrice, prev = m.chartPreviousClose || m.previousClose;
+              if (typeof last === 'number') { prices[i] = last; changes[i] = prev > 0 ? (last - prev) / prev * 100 : NaN; }
+            } catch (e) {}
+          }
+          if (--left === 0) {
+            fetchingStocks = false;
+            pricesAt = Date.now();
+            store('stockPrices', {at: pricesAt, prices: prices, changes: changes, syms: COINS});
+            changed();
+          }
+        });
+      })(j);
+    }
+  }
+  if (STOCKS) {
+    (function () {
+      var s = stored('stockPrices');
+      if (s && s.syms && s.syms.join(',') === COINS.join(',')) {
+        for (var i = 0; i < COINS.length; i++) { prices[i] = s.prices[i]; changes[i] = s.changes[i]; }
+        pricesAt = s.at;
+      }
+    })();
+  }
+
   function refreshPrices() {
+    if (STOCKS) { refreshStocks(); return; }
     var coins = activeCoins(), now = Date.now(), symbols = [];
     if (!coins.length || fetchingPrices || (now - pricesAt < 5 * 60000 && now >= pricesAt)) return;
     fetchingPrices = true;
@@ -1321,6 +1365,10 @@ var Data = (function () {
       if (code >= 95) return 'thunderstorm';
       return 'rainy';
     },
-    coinName: function (i) { return i === 3 ? tr('Dollar') : ['Bitcoin', 'Ethereum', 'Solana'][i]; }
+    coinName: function (i) { return STOCKS ? COINS[i] : (i === 3 ? tr('Dollar') : ['Bitcoin', 'Ethereum', 'Solana'][i]); },
+    // Este fork: hay acciones configuradas (el widget muestra acciones, no cripto).
+    stocks: function () { return !!STOCKS; },
+    // Este fork: precio de una acción en dólares (Yahoo las da en USD, sin importar la moneda del clima).
+    usd: function (v) { return isNaN(v) ? '$—' : '$' + (v >= 1000 ? fmt(v, 0) : fmt(v, 2)); }
   };
 })();

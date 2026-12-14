@@ -15,7 +15,8 @@ import translate  # noqa: E402  (the catalogues and the keys the web app uses)
 
 GENERIC = {'tmdbKey': '', 'tmdbRegion': '', 'latitude': '', 'longitude': '', 'city': '', 'language': 'auto',
            'currency': '', 'temperature': 'auto', 'theme': 'auto', 'showCrypto': True, 'hideAnimation': False, 'kidsPicks': False, 'hideApps': [],
-           'shelfApps': [], 'drawerFirst': False, 'smartHub': False, 'openPicksIn': 'apps', 'clockFormat': 'auto'}
+           'shelfApps': [], 'drawerFirst': False, 'smartHub': False, 'openPicksIn': 'apps', 'clockFormat': 'auto',
+           'stocks': [], 'liveApp': '', 'liveAppLabel': ''}
 
 
 def config_from_args(args):
@@ -86,6 +87,11 @@ def read_config(path):
         'rpdbKey': values.get('rpdb_key', '').strip(),
         # Trakt (Home Settings > Trakt): only the Client ID of the person's own API app; no secret (device code with PKCE).
         'traktClientId': values.get('trakt_client_id', '').strip(),
+        # Este fork (Samsung): acciones en vez de cripto en el widget (Yahoo Finance), por sus tickers. Hasta 4.
+        'stocks': [s.strip().upper() for s in values.get('stocks', '').split(',') if s.strip()][:4],
+        # Este fork (Samsung): el botón de arriba (y su opción por defecto) abre esta app, en vez de la TV en vivo.
+        'liveApp': values.get('live_tv_app', '').strip(),
+        'liveAppLabel': values.get('live_tv_app_label', '').strip(),
     }
 
 

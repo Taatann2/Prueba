@@ -494,6 +494,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .night #prices .coin svg { fill: rgba(255, 255, 255, 0.8); }
 .night #prices .up { color: #30D158; background: rgba(48, 209, 88, 0.2); }
 .night #prices .down { color: #FF453A; background: rgba(255, 69, 58, 0.2); }
+/* Este fork: acciones (sin logo), el ticker va pegado a la izquierda, y su etiqueta en la línea de arriba. */
+.stocks #prices .coin .n { left: 2px; font-weight: 600; }
+.rtl.stocks #prices .coin .n { left: auto; right: 2px; }
+#quotes .t { margin-right: 6px; font-weight: 600; }
+.rtl #quotes .t { margin-right: 0; margin-left: 6px; }
 
 /* MARK: - Sheets over the home screen: All Apps, Settings, Shelf, Language, About */
 

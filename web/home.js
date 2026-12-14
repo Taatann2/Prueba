@@ -29,6 +29,7 @@
   }
 
   function coin(i, parent) {
+    if (Data.stocks()) return;   // este fork: las acciones no tienen logo; el ticker va como nombre
     var c = window.COINS && window.COINS[i];
     if (!c) return;
     var ns = 'http://www.w3.org/2000/svg';
@@ -534,7 +535,8 @@
     q.innerHTML = '';
     for (var i = 0; i < coins.length; i++) {
       var item = el('span', 'q', q);
-      coin(coins[i], item);
+      if (Data.stocks()) el('span', 't', item, Data.coinName(coins[i]));   // este fork: el ticker, sin logo
+      else coin(coins[i], item);
       el('span', '', item, Data.compact(Data.prices[coins[i]]));
     }
   }
@@ -877,15 +879,16 @@
   }, 60000);
 
   function renderPrices(card, coins) {
-    el('div', 'head', card, tr('Crypto'));
+    var stk = Data.stocks();   // este fork: acciones (Yahoo) en vez de cripto
+    el('div', 'head', card, stk ? 'Acciones' : tr('Crypto'));
     var stale = Data.staleness(Data.pricesAt, 5 * 60000);
-    el('div', 'side', card, stale ? trf('quotes|{ago}', {ago: stale}) : tr('24h change'));
+    el('div', 'side', card, stale ? trf('quotes|{ago}', {ago: stale}) : (stk ? 'Hoy' : tr('24h change')));
     for (var j = 0; j < coins.length; j++) {
       var i = coins[j], row = el('div', 'coin', card);
       row.style.top = (86 + 52 * j) + 'px';
       coin(i, row);
       el('span', 'n', row, Data.coinName(i));
-      el('span', 'p', row, Data.money(Data.prices[i]));
+      el('span', 'p', row, stk ? Data.usd(Data.prices[i]) : Data.money(Data.prices[i]));
       var ch = Data.changes[i];
       if (!isNaN(ch)) el('span', 'c ' + (ch >= 0 ? 'up' : 'down'), row, Data.change(ch));
     }
@@ -991,8 +994,9 @@
       {label: tr('Quotes widget'), toggle: Prefs.quotes(),
         step: function () { Prefs.set('quotes', !Prefs.quotes()); Data.settingsChanged(); }}
     ];
-    var names = ['Bitcoin', 'Ethereum', 'Solana', tr('Dollar')];
-    var count = Data.dollarRow() ? 4 : 3;
+    // Este fork: con acciones, cada fila es un ticker; si no, las monedas de siempre.
+    var names = Data.stocks() ? Data.COINS.slice() : ['Bitcoin', 'Ethereum', 'Solana', tr('Dollar')];
+    var count = Data.stocks() ? Data.COINS.length : (Data.dollarRow() ? 4 : 3);
     for (var i = 0; i < count; i++) {
       (function (i) {
         rows.push({label: names[i], toggle: Prefs.quotes() && Prefs.coin(i), dim: !Prefs.quotes(),
@@ -1039,7 +1043,7 @@
     }
     rows.push({label: tr('Live TV button'), value: boxLabel(),
       step: function (d) {
-        var boxes = ['live', 'hdmi1', 'hdmi2', 'hdmi3', 'hdmi4'];
+        var boxes = CONFIG.liveApp ? ['app', 'live', 'hdmi1', 'hdmi2', 'hdmi3', 'hdmi4'] : ['live', 'hdmi1', 'hdmi2', 'hdmi3', 'hdmi4'];
         if (TV.tvPlus()) boxes.push('tvplus');
         cycle('boxInput', boxes, boxKey(), d);
         renderTop();
@@ -1738,8 +1742,12 @@
 
   /** The Live TV button's choice as this TV can open it: Samsung TV Plus kept from a TV that had it counts as Live TV
    *  here (the tip, the icon and the row's next step agree), and comes back with the app. */
+  /** Este fork: la app que abre el botón de arriba (live_tv_app, p.ej. Zapping), o ''. Su nombre para la etiqueta. */
+  var LIVE_APP = CONFIG.liveApp || '', LIVE_APP_LABEL = CONFIG.liveAppLabel || 'Live TV';
+
   function boxKey() {
     var k = Prefs.boxInput();
+    if (k === 'app' && !LIVE_APP) return 'live';
     return k === 'tvplus' && !TV.tvPlus() ? 'live' : k;
   }
 
@@ -1747,6 +1755,7 @@
    *  Samsung, Samsung TV Plus (an app, not a source: nothing is tuned for it). */
   function boxTV() {
     var want = boxKey();
+    if (want === 'app') return {id: LIVE_APP, key: 'app', label: LIVE_APP_LABEL};   // este fork: abre la app (Zapping)
     if (want === 'tvplus') return {id: TV.tvPlus(), key: 'tvplus', label: 'Samsung TV Plus'};
     for (var i = 0; i < inputs.length; i++) if (inputs[i].key === want) return inputs[i];
     return liveTV();
@@ -2229,6 +2238,7 @@
   });
 
   I18N.set(Prefs.language());
+  setClass(body, 'stocks', Data.stocks());   // este fork: el widget de cotizaciones muestra acciones, no cripto
   direction();
   I18N.setClock(Prefs.clockFormat());
   checkNight();   // now, from the last forecast: not after the TV lists its apps, with the day look until then
